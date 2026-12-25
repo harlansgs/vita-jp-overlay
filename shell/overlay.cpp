@@ -42,16 +42,17 @@ void operator delete(void *p, unsigned int)
 /* Layout (paf coordinates: origin at the screen centre, y up). The header
  * fits its text, 1..HEADER_MAX_LINES lines; the separator and the body follow
  * it, and the body keeps its bottom (shell/rco/vitajpoverlay.xml holds the
- * initial sizes: header 128, body 320). */
+ * initial sizes: header 128, body 298). */
 #define HEADER_TOP 260.0f
 #define HEADER_MAX_LINES 3
 #define HEADER_SEP_GAP 19.0f /* header bottom -> separator */
 #define SEP_BODY_GAP 17.0f   /* separator -> body top */
-#define BODY_BOTTOM -224.0f
+#define BODY_BOTTOM -202.0f /* the footer: hints, then Anki's status */
 #define HEADER_H_INITIAL 128.0f
-#define BODY_H_INITIAL 320.0f
+#define BODY_H_INITIAL 298.0f
 #define HEADER_UNITS 4096 /* UTF-16 units */
 #define BODY_UNITS 4096
+#define ANKI_UNITS 128 /* VjoView.anki_status is 128 bytes */
 #define MAX_SPANS 96
 #define STICK_DEADZONE 40
 #define STICK_SCROLL_PX 0.12f /* per frame per unit of stick deflection */
@@ -76,6 +77,7 @@ static Pane s_header = {NULL, NULL, NULL, HEADER_H_INITIAL, 0.0f, NOT_PLACED};
 static Pane s_body = {NULL, NULL, NULL, BODY_H_INITIAL, 0.0f, NOT_PLACED};
 static ui::Widget *s_separator, *s_band_mid;
 static ui::RichText *s_hint, *s_region_hint;
+static ui::Text *s_anki_status;
 static ui::Widget *s_panel, *s_region_layer, *s_region_rect;
 
 static unsigned s_seen_version, s_seen_anki_version;
@@ -214,8 +216,8 @@ static int header_follow(void)
  * its lock; the paf calls happen after it is released. */
 static void render(int new_content)
 {
-    VjoStyled hdr, body;
-    int ja, en, have_hdr = 0, have_body = 0;
+    VjoStyled hdr, body, anki;
+    int ja, en, have_hdr = 0, have_body = 0, have_anki = 0;
     const VjoEntryList *l;
 
     font_px(&ja, &en);
@@ -243,16 +245,6 @@ static void render(int new_content)
         have_body = 1;
         if (g_view.status[0])
             vjo_styled_puts(&body, g_view.status, g_view.status_is_error ? VJO_RGB_ERROR : VJO_RGB_DIM, en);
-        if (g_view.anki_status[0]) {
-            /* by VJO_ANKI_STATUS_* */
-            static const uint32_t rgb[] = {VJO_RGB_DIM, VJO_RGB_ERROR};
-            int k = g_view.anki_status_kind;
-            if (k < 0 || k >= (int)(sizeof(rgb) / sizeof(rgb[0])))
-                k = VJO_ANKI_STATUS_DIM;
-            if (body.len)
-                vjo_styled_puts(&body, "\n", VJO_RGB_DIM, en);
-            vjo_styled_puts(&body, g_view.anki_status, rgb[k], en);
-        }
         if (s_n_entries) {
             int marked = g_view.anki_marks_seq == s_list_seq && s_selected < VJO_MAX_ENTRIES &&
                          g_view.anki_mark[s_selected];
@@ -269,6 +261,12 @@ static void render(int new_content)
             vjo_styled_puts(&body, g_view.warnings[i], VJO_RGB_ERROR, en);
         }
     }
+
+    if (vjo_styled_init(&anki, &s_ui, ANKI_UNITS, 1) == 0) {
+        have_anki = 1;
+        vjo_styled_puts(&anki, g_view.anki_status,
+                        g_view.anki_status_kind == VJO_ANKI_STATUS_ERROR ? VJO_RGB_ERROR : VJO_RGB_DIM, en);
+    }
     vjo_view_unlock();
 
     if (new_content) {
@@ -280,6 +278,8 @@ static void render(int new_content)
     header_highlight();
     if (have_body)
         text_set(s_body.text, &body);
+    if (have_anki)
+        text_set(s_anki_status, &anki);
     pane_reset(&s_body);
 }
 
@@ -394,6 +394,7 @@ static void open_page(void)
     pane_reset(&s_header);
     pane_reset(&s_body);
     s_hint = (ui::RichText *)s_page->FindChild("vjo_hint");
+    s_anki_status = (ui::Text *)s_page->FindChild("vjo_anki_status");
     {
         /* The views get these empty scrollbars instead of their default
          * ones, which flashed whenever the text moved. */
@@ -457,6 +458,7 @@ static void close_page(void)
     s_header.text = s_body.text = NULL;
     s_separator = s_band_mid = NULL;
     s_hint = s_region_hint = NULL;
+    s_anki_status = NULL;
     s_n_entries = 0;
 }
 

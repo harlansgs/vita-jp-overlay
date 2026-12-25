@@ -32,9 +32,9 @@
           </scrollbar>
         </scroll_view>
         <scroll_view style="vjo_style_view" w_sbar_v="vjo_body_sbar_v" w_sbar_h="vjo_body_sbar_h" id="vjo_body_view">
-          <layout_hint size="920, 320" pos="0, -64" />
+          <layout_hint size="920, 298" pos="0, -53" />
           <plane style="vjo_style_clear" id="vjo_body_box">
-            <layout_hint size="920, 320" />
+            <layout_hint size="920, 298" />
             <text style="vjo_style_plain" id="vjo_body">
               <layout_hint adjust="1, 2" />
             </text>
@@ -56,11 +56,18 @@
           <layout_hint size="920, 2" pos="0, 113" />
         </plane>
         <plane style="vjo_style_band" id="vjo_band_footer">
-          <layout_hint size="960, 44" pos="0, -250" />
+          <layout_hint size="960, 66" pos="0, -239" />
         </plane>
         <rich_text style="vjo_style_text" id="vjo_hint">
-          <layout_hint size="920, 30" pos="0, -250" />
+          <layout_hint size="920, 30" pos="0, -226" />
         </rich_text>
+        <!-- Anki's status, one line below the hints -->
+        <plane style="vjo_style_clear" id="vjo_anki_box">
+          <layout_hint size="920, 24" pos="0, -254" />
+          <text style="vjo_style_plain" id="vjo_anki_status">
+            <layout_hint adjust="1, 2" />
+          </text>
+        </plane>
       </plane>
       <!-- region selector: dimmed game, translucent selection rectangle -->
       <plane style="vjo_style_dim" id="vjo_region_layer">
